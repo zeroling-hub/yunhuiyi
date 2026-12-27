@@ -52,10 +52,12 @@ const WelcomePageTabs = ({ disabled, onListContainerPress, onSettingsScreenFocus
 
     // flex: 1 is required: without it the wrapper collapses to zero height and
     // the nested settings navigator / lists render nothing (blank page).
-    // Transparent: the page background already is white, and the only capsule
-    // background on this screen is the one WelcomeTabBar paints.
+    // Opaque white: the scene must NOT be transparent, otherwise it shows the
+    // root NavigationContainer theme background (#F7F8FA) as a grey band
+    // under the capsule. The reserved bottom padding is part of this same
+    // white surface - no separate strip is ever drawn.
     const sceneStyle = useMemo(() => ({
-        backgroundColor: 'transparent',
+        backgroundColor: '#FFFFFF',
         flex: 1,
         paddingBottom: screenBottomInset
     }) as ViewStyle, [ screenBottomInset ]);
