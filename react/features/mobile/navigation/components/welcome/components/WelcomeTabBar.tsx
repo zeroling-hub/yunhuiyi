@@ -15,11 +15,15 @@ const TAB_BAR_RADIUS = 28;
 /**
  * The single - and only - background of the bottom navigation.
  *
- * React Navigation's own BottomTabBar paints extra layers (its background
- * view, the active indicator, item backgrounds) that cannot be fully
- * suppressed through styles. This component replaces it entirely through the
- * navigator's `tabBar` prop, so the whole bar is exactly one translucent
- * capsule with icons and labels floating directly on it.
+ * Deliberately plain: a solid white fill with a 1dp border. NO elevation, NO
+ * shadow, NO rgba translucency. On Android a translucent background combined
+ * with elevation is composited off-screen and leaves a brighter white
+ * rectangle artefact across the lower half of the view - that was the "white
+ * stripe" sitting over the labels. A flat opaque fill cannot produce it.
+ *
+ * React Navigation's own BottomTabBar is not rendered at all (this component
+ * is passed through the navigator's `tabBar` prop), so none of its layers
+ * (background view, active indicator, item backgrounds) exist.
  */
 const capsuleStyle = {
     position: 'absolute',
@@ -27,17 +31,9 @@ const capsuleStyle = {
     right: TAB_BAR_MARGIN,
     height: TAB_BAR_HEIGHT,
     borderRadius: TAB_BAR_RADIUS,
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(229, 230, 235, 0.9)',
-    elevation: 6,
-    shadowColor: '#1F2329',
-    shadowOffset: {
-        height: 4,
-        width: 0
-    },
-    shadowOpacity: 0.12,
-    shadowRadius: 12
+    borderColor: '#E5E6EB'
 } as ViewStyle;
 
 /**
@@ -48,10 +44,7 @@ const rowStyle = {
     backgroundColor: 'transparent',
     flex: 1,
     flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 0,
-    elevation: 0,
-    shadowOpacity: 0
+    alignItems: 'center'
 } as ViewStyle;
 
 /**
@@ -63,11 +56,7 @@ const tabStyle = {
     flex: 1,
     height: '100%',
     alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 0,
-    elevation: 0,
-    shadowOpacity: 0,
-    paddingVertical: 0
+    justifyContent: 'center'
 } as ViewStyle;
 
 /**
@@ -83,7 +72,7 @@ const labelStyle: TextStyle = {
 export { TAB_BAR_HEIGHT, TAB_BAR_MARGIN };
 
 /**
- * A fully custom bottom tab bar: one translucent floating capsule, nothing
+ * A fully custom bottom tab bar: one plain white floating capsule, nothing
  * painted inside it apart from the icons and labels.
  *
  * @param {BottomTabBarProps} props - The props handed over by the bottom tab
