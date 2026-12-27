@@ -1,0 +1,102 @@
+import { CONFERENCE_JOIN_IN_PROGRESS } from '../base/conference/actionTypes';
+import { getCurrentConference } from '../base/conference/functions';
+import MiddlewareRegistry from '../base/redux/MiddlewareRegistry';
+import StateListenerRegistry from '../base/redux/StateListenerRegistry';
+import { sanitizeUrl } from '../base/util/uri';
+
+import { TOGGLE_DOCUMENT_EDITING } from './actionTypes';
+import { setDocumentEditingState, setDocumentUrl } from './actions';
+import logger from './logger';
+
+const ETHERPAD_COMMAND = 'etherpad';
+
+/**
+ * Middleware that captures actions related to collaborative document editing
+ * and notifies components not hooked into redux.
+ *
+ * @param {Store} store - The redux store.
+ * @returns {Function}
+ */
+// eslint-disable-next-line no-unused-vars
+MiddlewareRegistry.register(({ dispatch, getState }) => next => action => {
+    switch (action.type) {
+    case CONFERENCE_JOIN_IN_PROGRESS: {
+        const { conference } = action;
+
+        conference.addCommandListener(ETHERPAD_COMMAND,
+            ({ value }: { value: string; }) => {
+                if (!value) {
+                    return;
+                }
+
+                const { etherpad_base: etherpadBase } = getState()['features/base/config'];
+                const etherpadBaseUrl = sanitizeUrl(etherpadBase);
+
+                if (!etherpadBaseUrl) {
+                    return;
+                }
+
+                let urlObj;
+
+                try {
+                    urlObj = new URL(value, etherpadBaseUrl.toString());
+                } catch (e) {
+                    logger.warn(`Etherpad command: failed to construct URL from value: ${value}`);
+
+                    return;
+                }
+
+                if (urlObj.origin !== etherpadBaseUrl.origin) {
+                    logger.warn(`Etherpad command value resolved to unexpected origin: ${urlObj.origin}`);
+
+                    return;
+                }
+
+                // Merge query string parameters on top of internal ones
+                if (etherpadBaseUrl.search) {
+                    const searchParams = new URLSearchParams(urlObj.search);
+
+                    for (const [ key, val ] of new URLSearchParams(etherpadBaseUrl.search)) {
+                        searchParams.set(key, val);
+                    }
+                    urlObj.search = searchParams.toString();
+                }
+
+                dispatch(setDocumentUrl(urlObj.toString()));
+
+                if (typeof APP !== 'undefined') {
+                    logger.log('Etherpad is enabled');
+                    APP.UI.initEtherpad();
+                }
+            }
+        );
+        break;
+    }
+    case TOGGLE_DOCUMENT_EDITING: {
+        if (typeof APP !== 'undefined') {
+            APP.UI.onEtherpadClicked();
+        }
+        break;
+    }
+    }
+
+    return next(action);
+});
+
+/**
+ * Set up state change listener to reset the shared document when the conference
+ * changes, e.g. after a move to a breakout room, so that the new conference's
+ * document is used instead of the previous one.
+ */
+StateListenerRegistry.register(
+    state => getCurrentConference(state),
+    (conference, { dispatch }, previousConference) => {
+        if (previousConference) {
+            dispatch(setDocumentUrl(undefined));
+            dispatch(setDocumentEditingState(false));
+
+            if (typeof APP !== 'undefined') {
+                APP.UI.disposeEtherpad();
+            }
+        }
+    });
